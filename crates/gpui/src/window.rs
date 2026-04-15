@@ -3343,9 +3343,14 @@ impl Window {
         let scale_factor = self.scale_factor();
         let glyph_origin = origin.scale(scale_factor);
 
-        let subpixel_variant = Point {
-            x: (glyph_origin.x.0.fract() * SUBPIXEL_VARIANTS_X as f32).floor() as u8,
-            y: (glyph_origin.y.0.fract() * SUBPIXEL_VARIANTS_Y as f32).floor() as u8,
+        let antialiasing = self.should_use_antialiasing();
+        let subpixel_variant = if antialiasing {
+            Point {
+                x: (glyph_origin.x.0.fract() * SUBPIXEL_VARIANTS_X as f32).floor() as u8,
+                y: (glyph_origin.y.0.fract() * SUBPIXEL_VARIANTS_Y as f32).floor() as u8,
+            }
+        } else {
+            Point::default()
         };
         let subpixel_rendering = self.should_use_subpixel_rendering(font_id, font_size);
         let params = RenderGlyphParams {
@@ -3356,6 +3361,7 @@ impl Window {
             scale_factor,
             is_emoji: false,
             subpixel_rendering,
+            antialiasing,
         };
 
         let raster_bounds = self.text_system().raster_bounds(&params)?;
@@ -3493,6 +3499,10 @@ impl Window {
     }
 
     fn should_use_subpixel_rendering(&self, font_id: FontId, font_size: Pixels) -> bool {
+        if self.text_rendering_mode.get() == TextRenderingMode::Aliased {
+            return false;
+        }
+
         if self.platform_window.background_appearance() != WindowBackgroundAppearance::Opaque {
             return false;
         }
@@ -3509,6 +3519,10 @@ impl Window {
         };
 
         mode == TextRenderingMode::Subpixel
+    }
+
+    fn should_use_antialiasing(&self) -> bool {
+        self.text_rendering_mode.get() != TextRenderingMode::Aliased
     }
 
     /// Paints an emoji glyph into the scene for the next frame at the current z-index.
@@ -3539,6 +3553,7 @@ impl Window {
             scale_factor,
             is_emoji: true,
             subpixel_rendering: false,
+            antialiasing: true,
         };
 
         let raster_bounds = self.text_system().raster_bounds(&params)?;

@@ -628,6 +628,8 @@ pub enum TextRenderingMode {
     Subpixel,
     /// Use grayscale text rendering.
     Grayscale,
+    /// Disable anti-aliasing entirely (aliased / bitmap rendering).
+    Aliased,
 }
 
 impl OnLastWindowClosed {

@@ -782,6 +782,7 @@ fn main() {
                         settings::TextRenderingMode::Grayscale => {
                             gpui::TextRenderingMode::Grayscale
                         }
+                        settings::TextRenderingMode::Aliased => gpui::TextRenderingMode::Aliased,
                     },
                 );
 

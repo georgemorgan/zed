@@ -713,9 +713,13 @@ impl DirectWriteState {
                 &mut grid_fit_mode,
             )?;
         }
-        let rendering_mode = match rendering_mode {
-            DWRITE_RENDERING_MODE1_OUTLINE => DWRITE_RENDERING_MODE1_NATURAL_SYMMETRIC,
-            m => m,
+        let rendering_mode = if !params.antialiasing {
+            DWRITE_RENDERING_MODE1_ALIASED
+        } else {
+            match rendering_mode {
+                DWRITE_RENDERING_MODE1_OUTLINE => DWRITE_RENDERING_MODE1_NATURAL_SYMMETRIC,
+                m => m,
+            }
         };
 
         let antialias_mode = if params.subpixel_rendering {

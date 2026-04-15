@@ -347,9 +347,19 @@ impl CosmicTextSystemState {
         }
 
         let glyph_id: u16 = params.glyph_id.0.try_into()?;
-        renderer
+        let mut image = renderer
             .render(&mut scaler, glyph_id)
-            .with_context(|| format!("unable to render glyph via swash for {params:?}"))
+            .with_context(|| format!("unable to render glyph via swash for {params:?}"))?;
+
+        if !params.antialiasing {
+            if image.content == swash::scale::image::Content::Mask {
+                for byte in &mut image.data {
+                    *byte = if *byte >= 128 { 255 } else { 0 };
+                }
+            }
+        }
+
+        Ok(image)
     }
 
     /// This is used when cosmic_text has chosen a fallback font instead of using the requested

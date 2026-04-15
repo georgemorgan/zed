@@ -1011,6 +1011,7 @@ pub struct RenderGlyphParams {
     pub scale_factor: f32,
     pub is_emoji: bool,
     pub subpixel_rendering: bool,
+    pub antialiasing: bool,
 }
 
 impl Eq for RenderGlyphParams {}
@@ -1024,6 +1025,7 @@ impl Hash for RenderGlyphParams {
         self.scale_factor.to_bits().hash(state);
         self.is_emoji.hash(state);
         self.subpixel_rendering.hash(state);
+        self.antialiasing.hash(state);
     }
 }
 

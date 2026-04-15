@@ -361,20 +361,27 @@ impl MacTextSystemState {
     fn raster_bounds(&self, params: &RenderGlyphParams) -> Result<Bounds<DevicePixels>> {
         let font = &self.fonts[params.font_id.0];
         let scale = Transform2F::from_scale(params.scale_factor);
+        let rasterization_options = if params.antialiasing {
+            font_kit::canvas::RasterizationOptions::GrayscaleAa
+        } else {
+            font_kit::canvas::RasterizationOptions::Bilevel
+        };
         let mut bounds: Bounds<DevicePixels> = bounds_from_rect_i(font.raster_bounds(
             params.glyph_id.0,
             params.font_size.into(),
             scale,
             HintingOptions::None,
-            font_kit::canvas::RasterizationOptions::GrayscaleAa,
+            rasterization_options,
         )?);
 
-        // Add 3% of font size as padding, clamped between 1 and 5 pixels
-        // to avoid clipping of anti-aliased edges.
-        let pad =
-            ((params.font_size.as_f32() * 0.03 * params.scale_factor).ceil() as i32).clamp(1, 5);
-        bounds.origin.x -= DevicePixels(pad);
-        bounds.size.width += DevicePixels(pad);
+        if params.antialiasing {
+            // Add 3% of font size as padding, clamped between 1 and 5 pixels
+            // to avoid clipping of anti-aliased edges.
+            let pad = ((params.font_size.as_f32() * 0.03 * params.scale_factor).ceil() as i32)
+                .clamp(1, 5);
+            bounds.origin.x -= DevicePixels(pad);
+            bounds.size.width += DevicePixels(pad);
+        }
 
         Ok(bounds)
     }
@@ -439,10 +446,10 @@ impl MacTextSystemState {
                 .map(|v| v as f32 / SUBPIXEL_VARIANTS_X as f32);
             cx.set_text_drawing_mode(CGTextDrawingMode::CGTextFill);
             cx.set_gray_fill_color(0.0, 1.0);
-            cx.set_allows_antialiasing(true);
-            cx.set_should_antialias(true);
-            cx.set_allows_font_subpixel_positioning(true);
-            cx.set_should_subpixel_position_fonts(true);
+            cx.set_allows_antialiasing(params.antialiasing);
+            cx.set_should_antialias(params.antialiasing);
+            cx.set_allows_font_subpixel_positioning(params.antialiasing);
+            cx.set_should_subpixel_position_fonts(params.antialiasing);
             cx.set_allows_font_subpixel_quantization(false);
             cx.set_should_subpixel_quantize_fonts(false);
             self.fonts[params.font_id.0]
